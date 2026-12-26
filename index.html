@@ -834,23 +834,32 @@
 
         if (this.firebaseUrl) {
           const base = normalizeFirebaseUrl(this.firebaseUrl);
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 7000);
           try {
             const res = await fetch(`${base}/rooms/${roomCode}/players/${playerId}.json`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(playerData)
+              body: JSON.stringify(playerData),
+              signal: ctrl.signal
             });
+            clearTimeout(timer);
             if (!res.ok) {
               console.warn('Firebase player write failed:', res.status);
               this.reportError(`HTTP ${res.status} при отправке игрока`);
-              if (app.role === 'player') app.setPlayerSyncMsg(`Ошибка записи (${res.status})`, 'text-rose-400');
+              if (app.role === 'player') app.setPlayerSyncMsg(`Ошибка Firebase: HTTP ${res.status}`, 'text-rose-400');
             } else {
               this.clearError();
               if (app.role === 'player') app.setPlayerSyncMsg('Синхронизировано с хостом ✓', 'text-emerald-400');
             }
           } catch (err) {
+            clearTimeout(timer);
             console.warn('Firebase player write error:', err);
+            const reason = err?.name === 'AbortError' ? 'Таймаут сети (7 сек)' : 'Запрос заблокирован / нет связи с Firebase';
+            if (app.role === 'player') app.setPlayerSyncMsg(`${reason} — проверьте VPN/сеть`, 'text-rose-400');
           }
+        } else if (app.role === 'player') {
+          app.setPlayerSyncMsg('Локальный режим (Firebase не задан на этом устройстве)', 'text-amber-300');
         }
       }
 
@@ -1827,7 +1836,11 @@
         this.setPlayerSyncMsg('Синхронизация…', 'text-amber-300');
         await this.reportPlayerProgress(false);
         const meta = await this.sync.fetchRoomMeta(this.roomCode);
-        if (meta) this.handleRoomMetaUpdate(meta);
+        if (meta) {
+          this.handleRoomMetaUpdate(meta);
+        } else if (!this.sync.firebaseUrl) {
+          this.setPlayerSyncMsg('Firebase не задан на этом телефоне', 'text-amber-300');
+        }
       },
 
       buildTicket(songs, size) {
