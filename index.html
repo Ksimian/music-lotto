@@ -585,6 +585,11 @@
         </div>
       </div>
 
+      <div id="p-sync-status" class="text-[10px] text-slate-400 mb-2 flex items-center justify-between px-1">
+        <span id="p-sync-msg">Подключение к комнате…</span>
+        <button onclick="app.forcePlayerResync()" class="text-amber-300/90 hover:underline font-semibold">Обновить</button>
+      </div>
+
       <!-- Баннер текущего трека (показывается только после раскрытия хостом) -->
       <div id="p-revealed-banner" class="hidden glass rounded-2xl p-3 mb-3 border border-amber-400/50 bg-amber-500/10 text-center">
         <div class="text-[10px] uppercase tracking-widest text-amber-300 font-bold">Сейчас открылся трек:</div>
@@ -838,8 +843,10 @@
             if (!res.ok) {
               console.warn('Firebase player write failed:', res.status);
               this.reportError(`HTTP ${res.status} при отправке игрока`);
+              if (app.role === 'player') app.setPlayerSyncMsg(`Ошибка записи (${res.status})`, 'text-rose-400');
             } else {
               this.clearError();
+              if (app.role === 'player') app.setPlayerSyncMsg('Синхронизировано с хостом ✓', 'text-emerald-400');
             }
           } catch (err) {
             console.warn('Firebase player write error:', err);
@@ -1786,7 +1793,15 @@
         this.renderAvatarPreview('p-avatar-display', this.playerAvatar);
         this.showScreen('screen-player');
 
-        const meta = await this.sync.fetchRoomMeta(code);
+        this.setPlayerSyncMsg('Отправляем профиль в комнату…', 'text-amber-300');
+        await this.reportPlayerProgress(false);
+
+        let meta = await this.sync.fetchRoomMeta(code);
+        if (!meta && this.sync.firebaseUrl) {
+          // Небольшой повтор на случай, если хост только создал комнату
+          await new Promise(r => setTimeout(r, 500));
+          meta = await this.sync.fetchRoomMeta(code);
+        }
         if (meta) {
           this.handleRoomMetaUpdate(meta);
         } else {
@@ -1795,10 +1810,24 @@
           this.renderTicket();
         }
         this.sync.startPolling(code, false);
-        // Немедленно отправляем профиль игрока на хост
-        await this.reportPlayerProgress(false);
-        // Дополнительный повтор через 1.2 сек на случай медленной сети
         setTimeout(() => this.reportPlayerProgress(false), 1200);
+        setTimeout(() => this.reportPlayerProgress(false), 2600);
+      },
+
+      setPlayerSyncMsg(text, cls = 'text-slate-400') {
+        const el = document.getElementById('p-sync-msg');
+        if (el) {
+          el.textContent = text;
+          el.className = cls;
+        }
+      },
+
+      async forcePlayerResync() {
+        if (!this.roomCode) return;
+        this.setPlayerSyncMsg('Синхронизация…', 'text-amber-300');
+        await this.reportPlayerProgress(false);
+        const meta = await this.sync.fetchRoomMeta(this.roomCode);
+        if (meta) this.handleRoomMetaUpdate(meta);
       },
 
       buildTicket(songs, size) {
