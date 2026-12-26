@@ -608,6 +608,36 @@
 
   </div>
 
+    <!-- МОДАЛЬНОЕ ОКНО: КАДРИРОВАНИЕ АВАТАРКИ -->
+  <div id="avatar-crop-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-5 sm:p-6 max-w-sm w-full shadow-2xl border border-white/15">
+      <h3 class="text-lg font-black mb-1 text-center">Настроить аватарку</h3>
+      <p class="text-[11px] text-slate-400 text-center mb-4">Двигайте фото пальцем или мышкой и крутите масштаб</p>
+
+      <div class="flex justify-center mb-4">
+        <div id="crop-stage" class="relative w-56 h-56 rounded-full overflow-hidden border-4 border-amber-400/80 bg-slate-900 shadow-2xl touch-none cursor-grab active:cursor-grabbing select-none">
+          <img id="crop-img" src="" alt="" draggable="false" class="absolute top-1/2 left-1/2 max-w-none pointer-events-none select-none" />
+        </div>
+      </div>
+
+      <div class="space-y-3 mb-5">
+        <div>
+          <div class="flex justify-between text-[11px] font-bold text-slate-300 mb-1">
+            <span>Масштаб</span>
+            <span id="crop-zoom-val">100%</span>
+          </div>
+          <input id="crop-zoom-slider" type="range" min="1" max="3.5" step="0.02" value="1"
+            class="w-full accent-amber-400 cursor-pointer" oninput="app.updateCropZoom(this.value)" />
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="app.closeCropModal()" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">Отмена</button>
+        <button type="button" onclick="app.applyAvatarCrop()" class="flex-1 py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-black transition">Готово</button>
+      </div>
+    </div>
+  </div>
+
   <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ПРОФИЛЯ ИГРОКА -->
   <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-3xl p-6 max-w-sm w-full shadow-2xl">
@@ -885,7 +915,7 @@
       revealed: false,
       isPlaying: false,
       players: {},
-      playerId: localStorage.getItem('mlotto_pid') || ('p_' + Math.random().toString(36).slice(2, 9)),
+      playerId: sessionStorage.getItem('mlotto_pid') || ('p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)),
       playerName: localStorage.getItem('mlotto_pname') || '',
       playerAvatar: localStorage.getItem('mlotto_pavatar') || '🎅',
       _tempModalAvatar: '🎅',
@@ -908,7 +938,7 @@
       },
 
       init() {
-        localStorage.setItem('mlotto_pid', this.playerId);
+        sessionStorage.setItem('mlotto_pid', this.playerId);
         this.sync = new SyncEngine(
           (meta) => this.handleRoomMetaUpdate(meta),
           (roomCode, playersMap) => this.handlePlayersUpdate(roomCode, playersMap)
@@ -976,7 +1006,7 @@
         }
       },
 
-      // Сжимаем фото до 128x128 JPEG, чтобы оно мгновенно улетало в Firebase и не тормозило
+      // Открываем окно кадрирования (приближение + сдвиг пальцем/мышью)
       handleAvatarUpload(event, target) {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -984,29 +1014,129 @@
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const size = 128;
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            // Центрированная обрезка в квадрат
-            const minSide = Math.min(img.width, img.height);
-            const sx = (img.width - minSide) / 2;
-            const sy = (img.height - minSide) / 2;
-            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-            if (target === 'join') {
-              this.playerAvatar = dataUrl;
-              this.renderAvatarPreview('join-avatar-preview', dataUrl);
-            } else {
-              this._tempModalAvatar = dataUrl;
-              this.renderAvatarPreview('modal-avatar-preview', dataUrl);
-            }
+            this._cropState = {
+              target,
+              img,
+              natW: img.naturalWidth,
+              natH: img.naturalHeight,
+              zoom: 1,
+              offsetX: 0,
+              offsetY: 0,
+              dragging: false,
+              lastX: 0,
+              lastY: 0
+            };
+            const cropImg = document.getElementById('crop-img');
+            cropImg.src = e.target.result;
+            document.getElementById('crop-zoom-slider').value = 1;
+            document.getElementById('crop-zoom-val').textContent = '100%';
+            document.getElementById('avatar-crop-modal').classList.remove('hidden');
+            this.renderCropTransform();
+            this.bindCropDragEvents();
           };
           img.src = e.target.result;
         };
         reader.readAsDataURL(file);
         event.target.value = '';
+      },
+
+      bindCropDragEvents() {
+        const stage = document.getElementById('crop-stage');
+        if (!stage || stage._dragBound) return;
+        stage._dragBound = true;
+
+        const onStart = (clientX, clientY) => {
+          if (!this._cropState) return;
+          this._cropState.dragging = true;
+          this._cropState.lastX = clientX;
+          this._cropState.lastY = clientY;
+        };
+        const onMove = (clientX, clientY) => {
+          if (!this._cropState || !this._cropState.dragging) return;
+          const dx = clientX - this._cropState.lastX;
+          const dy = clientY - this._cropState.lastY;
+          this._cropState.lastX = clientX;
+          this._cropState.lastY = clientY;
+          this._cropState.offsetX += dx;
+          this._cropState.offsetY += dy;
+          this.renderCropTransform();
+        };
+        const onEnd = () => {
+          if (this._cropState) this._cropState.dragging = false;
+        };
+
+        stage.addEventListener('pointerdown', (e) => {
+          stage.setPointerCapture?.(e.pointerId);
+          onStart(e.clientX, e.clientY);
+        });
+        stage.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
+        stage.addEventListener('pointerup', onEnd);
+        stage.addEventListener('pointercancel', onEnd);
+      },
+
+      updateCropZoom(val) {
+        if (!this._cropState) return;
+        this._cropState.zoom = parseFloat(val) || 1;
+        document.getElementById('crop-zoom-val').textContent = Math.round(this._cropState.zoom * 100) + '%';
+        this.renderCropTransform();
+      },
+
+      renderCropTransform() {
+        const st = this._cropState;
+        if (!st) return;
+        const stageSize = 224; // w-56 = 224px
+        // Базовый размер, чтобы картинка полностью закрывала круг при zoom = 1
+        const coverScale = Math.max(stageSize / st.natW, stageSize / st.natH);
+        const dispW = st.natW * coverScale * st.zoom;
+        const dispH = st.natH * coverScale * st.zoom;
+
+        const maxShiftX = Math.max(0, (dispW - stageSize) / 2);
+        const maxShiftY = Math.max(0, (dispH - stageSize) / 2);
+        st.offsetX = Math.max(-maxShiftX, Math.min(maxShiftX, st.offsetX));
+        st.offsetY = Math.max(-maxShiftY, Math.min(maxShiftY, st.offsetY));
+
+        const cropImg = document.getElementById('crop-img');
+        cropImg.style.width = dispW + 'px';
+        cropImg.style.height = dispH + 'px';
+        cropImg.style.transform = `translate(calc(-50% + ${st.offsetX}px), calc(-50% + ${st.offsetY}px))`;
+      },
+
+      closeCropModal() {
+        document.getElementById('avatar-crop-modal').classList.add('hidden');
+        this._cropState = null;
+      },
+
+      applyAvatarCrop() {
+        const st = this._cropState;
+        if (!st) return;
+        const stageSize = 224;
+        const outSize = 128;
+        const ratio = outSize / stageSize;
+        const coverScale = Math.max(stageSize / st.natW, stageSize / st.natH);
+        const dispW = st.natW * coverScale * st.zoom;
+        const dispH = st.natH * coverScale * st.zoom;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = outSize;
+        canvas.height = outSize;
+        const ctx = canvas.getContext('2d');
+
+        const drawW = dispW * ratio;
+        const drawH = dispH * ratio;
+        const drawX = (outSize - drawW) / 2 + st.offsetX * ratio;
+        const drawY = (outSize - drawH) / 2 + st.offsetY * ratio;
+
+        ctx.drawImage(st.img, drawX, drawY, drawW, drawH);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+        if (st.target === 'join') {
+          this.playerAvatar = dataUrl;
+          this.renderAvatarPreview('join-avatar-preview', dataUrl);
+        } else {
+          this._tempModalAvatar = dataUrl;
+          this.renderAvatarPreview('modal-avatar-preview', dataUrl);
+        }
+        this.closeCropModal();
       },
 
       openProfileModal() {
@@ -1325,8 +1455,23 @@
           this.revealedIds = new Set();
           this.currentIndex = 0;
         } else {
-          pl.tracks = pl.tracks.concat(added);
-          if (this.currentIndex === -1) this.currentIndex = 0;
+          // Если в плейлисте уже есть трек с таким же названием и исполнителем (без файла после перезагрузки),
+          // просто прикрепляем к нему новый Blob URL, не создавая дубликат!
+          const toAppend = [];
+          added.forEach(item => {
+            const existing = pl.tracks.find(
+              t => !t.isDemo && !t.url && t.title.toLowerCase() === item.title.toLowerCase() && t.artist.toLowerCase() === item.artist.toLowerCase()
+            );
+            if (existing) {
+              existing.url = item.url;
+            } else {
+              toAppend.push(item);
+            }
+          });
+          if (toAppend.length) {
+            pl.tracks = pl.tracks.concat(toAppend);
+          }
+          if (this.currentIndex === -1 && pl.tracks.length) this.currentIndex = 0;
         }
 
         this.savePlaylistsMeta();
@@ -1367,6 +1512,7 @@
               <span class="font-bold text-amber-300 mr-1.5">${i + 1}.</span>
               <span class="font-bold">${this.esc(t.title)}</span>
               <span class="text-slate-400"> — ${this.esc(t.artist)}</span>
+              ${!t.isDemo && !t.url ? '<span class="ml-1.5 text-[10px] text-rose-400 font-bold" title="После перезагрузки выберите MP3 снова">⚠ нужен файл</span>' : ''}
               ${this.revealedIds.has(t.id) ? '<span class="ml-1.5 text-[10px] text-emerald-400 font-bold">✓ сыграл</span>' : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -1454,8 +1600,14 @@
         if (!t) return;
         if (t.url) {
           if (this.audioEl.src !== t.url) this.audioEl.src = t.url;
-          this.audioEl.play().catch(() => {});
-        } else {
+          this.audioEl.play().catch((err) => {
+            console.warn('Audio play error:', err);
+            this.isPlaying = false;
+            this.updatePlayUI();
+          });
+          this.isPlaying = true;
+          this.updatePlayUI();
+        } else if (t.isDemo) {
           try {
             if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const osc = this.audioCtx.createOscillator();
@@ -1469,9 +1621,14 @@
             this.demoOsc = osc;
             setTimeout(() => { if (this.demoOsc === osc) this.stopAudio(); }, 4000);
           } catch {}
+          this.isPlaying = true;
+          this.updatePlayUI();
+        } else {
+          // Трек был сохранён в списке, но сам MP3-файл не прикреплён после перезагрузки страницы
+          this.isPlaying = false;
+          this.updatePlayUI();
+          alert(`Для трека «${t.title}» не прикреплён MP3-файл (после перезагрузки страницы браузер сбрасывает доступ к локальным файлам).\n\nНажмите «+ Загрузить MP3» и выберите файлы снова — они автоматически привяжутся к этому списку.`);
         }
-        this.isPlaying = true;
-        this.updatePlayUI();
       },
 
       stopAudio() {
@@ -1638,7 +1795,10 @@
           this.renderTicket();
         }
         this.sync.startPolling(code, false);
-        this.reportPlayerProgress(false);
+        // Немедленно отправляем профиль игрока на хост
+        await this.reportPlayerProgress(false);
+        // Дополнительный повтор через 1.2 сек на случай медленной сети
+        setTimeout(() => this.reportPlayerProgress(false), 1200);
       },
 
       buildTicket(songs, size) {
@@ -1707,7 +1867,8 @@
         this.reportPlayerProgress(false);
       },
 
-      reportPlayerProgress(isWinner) {
+      async reportPlayerProgress(isWinner) {
+        if (!this.roomCode) return;
         const markedIds = Array.from(this.myMarked);
         const correct = markedIds.filter(id => this.serverRevealedIds.has(id)).length;
         const playerData = {
@@ -1721,7 +1882,7 @@
           winner: isWinner,
           updatedAt: Date.now()
         };
-        this.sync.savePlayer(this.roomCode, this.playerId, playerData);
+        await this.sync.savePlayer(this.roomCode, this.playerId, playerData);
       },
 
       claimLotto() {
