@@ -120,6 +120,71 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
       50% { box-shadow: 0 0 0 16px rgba(250, 204, 21, 0); }
     }
+
+    /* Fullscreen TV Mode */
+    body.tv-mode {
+      overflow: hidden;
+    }
+    body.tv-mode header {
+      display: none !important;
+    }
+    body.tv-mode #screen-host {
+      max-width: 100vw !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      padding: 1rem 1.5rem !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0.75rem !important;
+    }
+    body.tv-mode #tv-top-bar {
+      display: flex !important;
+    }
+    body.tv-mode #host-normal-grid {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      gap: 0.75rem !important;
+    }
+    body.tv-mode #host-left-col {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      max-width: 960px !important;
+      width: 100% !important;
+      margin: 0 auto !important;
+    }
+    body.tv-mode #host-playlists-card,
+    body.tv-mode #host-qr-card,
+    body.tv-mode #local-url-warning,
+    body.tv-mode #no-firebase-warning {
+      display: none !important;
+    }
+    body.tv-mode #host-right-col {
+      flex-shrink: 0 !important;
+      width: 100% !important;
+    }
+    body.tv-mode #host-players-card {
+      padding: 0.75rem 1rem !important;
+    }
+    body.tv-mode #players-list {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+      gap: 0.65rem !important;
+      max-height: 145px !important;
+      space-y: 0 !important;
+    }
+    body.tv-mode #players-list > div {
+      margin: 0 !important;
+    }
+    body.tv-mode #reveal-flip-card-wrap {
+      height: 44vh !important;
+      min-height: 270px !important;
+      max-height: 420px !important;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-400 selection:text-slate-950">
@@ -146,10 +211,15 @@
         </div>
       </div>
 
-      <button onclick="app.openFirebaseModal()" id="sync-badge" class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition">
-        <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span id="sync-text">Локальный режим</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="app.toggleTVMode()" id="btn-tv-header" class="hidden px-3 py-1.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-extrabold transition">
+          ⛶ На весь экран (ТВ)
+        </button>
+        <button onclick="app.openFirebaseModal()" id="sync-badge" class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="sync-text">Локальный режим</span>
+        </button>
+      </div>
     </header>
 
     <!-- ЭКРАН 1: ГЛАВНАЯ -->
@@ -166,7 +236,7 @@
         </h1>
         <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
           Запускайте игру на ТВ или ноутбуке как ведущий, создавайте свои плейлисты («Новый год 1» и т. д.), загружайте по 100+ MP3-треков,
-          а друзья подключатся с телефонов по QR-коду и получат уникальные бланки 3×5.
+          а друзья подключатся с телефонов по QR-коду, выберут аватарку и получат уникальные бланки 3×5.
         </p>
       </div>
 
@@ -177,7 +247,7 @@
           </div>
           <h2 class="text-xl font-extrabold mb-1">Экран Хоста</h2>
           <p class="text-sm text-slate-300">
-            Для ТВ или ноутбука. Управление плейлистами, QR-код для входа, плеер с режимом «Инкогнито» и живой рейтинг игроков.
+            Для ТВ или ноутбука. Управление плейлистами, QR-код, режим полного экрана для телевизора и живой рейтинг игроков.
           </p>
         </button>
 
@@ -187,7 +257,7 @@
           </div>
           <h2 class="text-xl font-extrabold mb-1">Войти как Игрок</h2>
           <p class="text-sm text-slate-300">
-            Для смартфона. Введите 4-значный код комнаты, получите карточку из выбранного плейлиста и жмите «ЛОТО!».
+            Для смартфона. Введите имя, выберите или загрузите аватарку, введите код комнаты и жмите «ЛОТО!».
           </p>
         </button>
       </div>
@@ -201,15 +271,27 @@
     </main>
 
     <!-- ЭКРАН 2: ВХОД ИГРОКА -->
-    <main id="screen-join" class="hidden flex-1 flex items-center justify-center px-4 py-10">
+    <main id="screen-join" class="hidden flex-1 flex items-center justify-center px-4 py-8">
       <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
         <button onclick="app.goHome()" class="text-xs text-slate-400 hover:text-white mb-4 inline-flex items-center gap-1">
           ← Назад
         </button>
         <h2 class="text-2xl font-black mb-1">Вход в игру</h2>
-        <p class="text-sm text-slate-300 mb-6">Введите имя и код комнаты с главного экрана.</p>
+        <p class="text-sm text-slate-300 mb-5">Настройте профиль и введите код комнаты с главного экрана.</p>
 
         <div class="space-y-4">
+          <!-- Аватарка игрока -->
+          <div class="flex flex-col items-center gap-2 pb-1">
+            <div id="join-avatar-preview" class="w-20 h-20 rounded-full bg-slate-800 border-2 border-amber-400/70 flex items-center justify-center text-4xl overflow-hidden shadow-lg">
+              🎅
+            </div>
+            <label class="text-xs font-bold text-amber-300 hover:underline cursor-pointer">
+              📷 Загрузить своё фото
+              <input type="file" accept="image/*" class="hidden" onchange="app.handleAvatarUpload(event, 'join')" />
+            </label>
+            <div id="join-avatar-presets" class="flex flex-wrap justify-center gap-1.5 mt-1"></div>
+          </div>
+
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Ваше имя</label>
             <input id="player-name-input" type="text" maxlength="20" placeholder="Например, Максим"
@@ -231,6 +313,28 @@
     <!-- ЭКРАН 3: ПАНЕЛЬ ХОСТА -->
     <main id="screen-host" class="hidden flex-1 px-4 sm:px-6 py-6 max-w-7xl mx-auto w-full space-y-6">
 
+      <!-- ВЕРХНЯЯ ПАНЕЛЬ ДЛЯ ФУЛСКРИН / ТВ-РЕЖИМА (скрыта в обычном режиме) -->
+      <div id="tv-top-bar" class="hidden items-center justify-between gap-4 glass rounded-2xl px-5 py-2.5 border border-amber-400/30">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-slate-950 font-black text-lg">♪</div>
+          <div>
+            <div class="font-black text-sm tracking-tight leading-none">МУЗЫКАЛЬНОЕ ЛОТО</div>
+            <div id="tv-playlist-label" class="text-[11px] text-amber-300 font-semibold uppercase tracking-wider mt-0.5">Плейлист</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2.5 bg-slate-900/80 border border-amber-400/40 rounded-xl px-4 py-1.5">
+            <span class="text-[11px] uppercase font-bold tracking-widest text-slate-400">Код комнаты:</span>
+            <span id="tv-room-code" class="text-2xl sm:text-3xl font-black tracking-[0.2em] text-amber-300 leading-none">----</span>
+          </div>
+        </div>
+
+        <button onclick="app.toggleTVMode()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold transition shrink-0">
+          ✕ Выйти из ТВ-режима
+        </button>
+      </div>
+
       <!-- Предупреждение о локальном адресе -->
       <div id="local-url-warning" class="hidden rounded-2xl bg-amber-500/15 border border-amber-400/40 px-4 py-3 text-xs sm:text-sm text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
@@ -242,17 +346,26 @@
       <!-- Предупреждение, если Firebase не настроен -->
       <div id="no-firebase-warning" class="hidden rounded-2xl bg-indigo-500/15 border border-indigo-400/40 px-4 py-3 text-xs sm:text-sm text-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <strong class="text-indigo-300">Синхронизация между устройствами не подключена:</strong> сейчас вы видите только вкладки этого же браузера. Чтобы видеть игроков со смартфонов (например, Максима), укажите URL Firebase.
+          <strong class="text-indigo-300">Синхронизация между устройствами не подключена:</strong> сейчас вы видите только вкладки этого же браузера. Чтобы видеть игроков со смартфонов, укажите URL Firebase.
         </div>
         <button onclick="app.openFirebaseModal()" class="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs shrink-0 transition">
           Подключить
         </button>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Ошибка синхронизации Firebase (если правила запрещают чтение/запись) -->
+      <div id="firebase-error-banner" class="hidden rounded-2xl bg-rose-500/15 border border-rose-400/40 px-4 py-3 text-xs text-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <strong class="text-rose-300">Ошибка доступа к Firebase:</strong> <span id="firebase-error-text">—</span>
+          <span class="block text-[11px] text-rose-200/80 mt-0.5">Проверьте в Firebase Console → Realtime Database → Rules: должно быть <code>".read": true, ".write": true</code>.</span>
+        </div>
+        <button onclick="this.parentElement.classList.add('hidden')" class="px-2.5 py-1 rounded bg-white/10 text-xs font-bold shrink-0">OK</button>
+      </div>
+
+      <div id="host-normal-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- ЛЕВАЯ КОЛОНКА: ПЛЕЕР И ПЛЕЙЛИСТЫ (7 cols) -->
-        <div class="lg:col-span-7 space-y-5">
+        <div id="host-left-col" class="lg:col-span-7 space-y-5">
 
           <!-- Карточка трека (Инкогнито / Раскрытие) -->
           <div class="glass rounded-3xl p-5 sm:p-6 shadow-2xl">
@@ -269,11 +382,14 @@
                 <button onclick="app.shufflePlaylist()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">
                   🔀 Перемешать
                 </button>
+                <button onclick="app.toggleTVMode()" class="px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+                  ⛶ ТВ-режим
+                </button>
               </div>
             </div>
 
             <!-- 3D Флип карточка -->
-            <div class="perspective h-72 sm:h-80 w-full cursor-pointer" onclick="app.toggleReveal()">
+            <div id="reveal-flip-card-wrap" class="perspective h-72 sm:h-80 w-full cursor-pointer" onclick="app.toggleReveal()">
               <div id="reveal-flip-card" class="flip-card w-full h-full">
                 <div class="flip-card-inner">
 
@@ -339,7 +455,7 @@
           </div>
 
           <!-- УПРАВЛЕНИЕ ПЛЕЙЛИСТАМИ -->
-          <div class="glass rounded-3xl p-5 sm:p-6">
+          <div id="host-playlists-card" class="glass rounded-3xl p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-extrabold text-base sm:text-lg">Плейлисты</h3>
@@ -387,10 +503,10 @@
         </div>
 
         <!-- ПРАВАЯ КОЛОНКА: QR-КОД И ИГРОКИ (5 cols) -->
-        <div class="lg:col-span-5 space-y-5">
+        <div id="host-right-col" class="lg:col-span-5 space-y-5">
 
           <!-- QR-КОД И КОД КОМНАТЫ -->
-          <div class="glass rounded-3xl p-5 sm:p-6 text-center">
+          <div id="host-qr-card" class="glass rounded-3xl p-5 sm:p-6 text-center">
             <div class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">Код комнаты</div>
             <div id="host-room-code" class="text-4xl sm:text-5xl font-black tracking-[0.25em] mb-4">----</div>
 
@@ -418,13 +534,18 @@
           </div>
 
           <!-- ПОДКЛЮЧИВШИЕСЯ ИГРОКИ -->
-          <div class="glass rounded-3xl p-5 sm:p-6">
+          <div id="host-players-card" class="glass rounded-3xl p-5 sm:p-6">
             <div class="flex items-center justify-between mb-3">
               <div>
                 <h3 class="font-extrabold text-base">Игроки (<span id="players-count">0</span>)</h3>
                 <div class="text-[11px] text-slate-400">✓ верные ответы • всего отмечено</div>
               </div>
-              <span class="text-[11px] text-emerald-300 font-semibold">Открыто треков: <span id="revealed-count-host">0</span></span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-emerald-300 font-semibold">Открыто треков: <span id="revealed-count-host">0</span></span>
+                <button onclick="app.refreshPlayersNow()" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold transition" title="Обновить список игроков">
+                  ↻
+                </button>
+              </div>
             </div>
             <div id="players-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
               <div class="text-xs text-slate-400 py-4 text-center">Пока никто не подключился. Покажите QR-код друзьям!</div>
@@ -437,17 +558,25 @@
 
     <!-- ЭКРАН 4: ИГРОК (СМАРТФОН) -->
     <main id="screen-player" class="hidden flex-1 px-3 py-4 max-w-2xl mx-auto w-full flex flex-col">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <div class="text-xs text-slate-400 font-semibold">
-            Комната <span id="p-room-code" class="text-amber-300 font-bold">----</span>
-            • <span id="p-playlist-name" class="text-slate-300">Плейлист</span>
+      <div class="flex items-center justify-between mb-3 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button onclick="app.openProfileModal()" class="w-11 h-11 rounded-full bg-slate-800 border-2 border-amber-400/70 flex items-center justify-center text-2xl overflow-hidden shrink-0 hover:scale-105 transition" title="Редактировать профиль">
+            <span id="p-avatar-display">🎅</span>
+          </button>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 font-semibold truncate">
+              Комната <span id="p-room-code" class="text-amber-300 font-bold">----</span>
+              • <span id="p-playlist-name" class="text-slate-300">Плейлист</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div id="p-player-name" class="font-extrabold text-base sm:text-lg leading-tight truncate">Игрок</div>
+              <button onclick="app.openProfileModal()" class="text-[11px] text-slate-400 hover:text-amber-300" title="Изменить имя или аватар">✏️</button>
+            </div>
           </div>
-          <div id="p-player-name" class="font-extrabold text-lg leading-tight">Игрок</div>
         </div>
-        <div class="text-right">
-          <div class="text-xs text-slate-400">Верно / Отмечено</div>
-          <div class="font-black text-lg">
+        <div class="text-right shrink-0">
+          <div class="text-[10px] text-slate-400">Верно / Отмечено</div>
+          <div class="font-black text-base sm:text-lg leading-tight">
             <span id="p-correct-count" class="text-emerald-400">0</span>
             <span class="text-slate-500 text-sm">/</span>
             <span id="p-marked-count" class="text-amber-300">0</span>
@@ -479,6 +608,32 @@
 
   </div>
 
+  <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ПРОФИЛЯ ИГРОКА -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 max-w-sm w-full shadow-2xl">
+      <h3 class="text-xl font-black mb-4 text-center">Мой профиль</h3>
+      <div class="flex flex-col items-center gap-2 mb-4">
+        <div id="modal-avatar-preview" class="w-20 h-20 rounded-full bg-slate-800 border-2 border-amber-400/70 flex items-center justify-center text-4xl overflow-hidden shadow-lg">
+          🎅
+        </div>
+        <label class="text-xs font-bold text-amber-300 hover:underline cursor-pointer">
+          📷 Загрузить своё фото
+          <input type="file" accept="image/*" class="hidden" onchange="app.handleAvatarUpload(event, 'modal')" />
+        </label>
+        <div id="modal-avatar-presets" class="flex flex-wrap justify-center gap-1.5 mt-1"></div>
+      </div>
+      <div class="mb-4">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Ваше имя</label>
+        <input id="modal-player-name" type="text" maxlength="20"
+          class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/15 focus:border-amber-400 focus:outline-none text-white font-semibold" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="document.getElementById('profile-modal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold">Отмена</button>
+        <button onclick="app.saveProfileChanges()" class="flex-1 py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-black">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- МОДАЛЬНОЕ ОКНО: ПОБЕДИТЕЛЬ -->
   <div id="winner-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-2 border-amber-400 shadow-2xl">
@@ -502,6 +657,7 @@
       <ol class="text-[11px] text-slate-300 space-y-1 mb-4 list-decimal list-inside bg-black/25 p-3 rounded-xl border border-white/10">
         <li>Зайдите в <strong>console.firebase.google.com</strong> → Create project.</li>
         <li>В меню слева: <strong>Build → Realtime Database → Create Database</strong> (выберите режим <em>Test mode</em>).</li>
+        <li>Во вкладке <strong>Rules</strong> убедитесь, что стоит <code class="text-amber-300">".read": true, ".write": true</code>.</li>
         <li>Скопируйте ссылку вида <code class="text-amber-300">https://...firebasedatabase.app</code> и вставьте ниже.</li>
       </ol>
       <input id="firebase-url-input" type="text" placeholder="https://...firebasedatabase.app"
@@ -514,6 +670,8 @@
   </div>
 
   <script>
+    const AVATAR_PRESETS = ['🎅', '🦌', '☃️', '🎄', '🎁', '🦊', '🐼', '🦁', '🐸', '🤖', '🎸', '🎤'];
+
     const DEMO_SONGS = [
       { id: 'd1', title: 'В лесу родилась ёлочка', artist: 'Народная', freq: 261.63 },
       { id: 'd2', title: 'Jingle Bells', artist: 'Christmas Classic', freq: 293.66 },
@@ -532,6 +690,19 @@
       { id: 'd15', title: 'We Wish You a Merry Christmas', artist: 'Traditional', freq: 329.63 },
       { id: 'd16', title: 'Потолок ледяной', artist: 'Эдуард Хиль', freq: 293.66 }
     ];
+
+    function normalizeFirebaseUrl(raw) {
+      if (!raw) return '';
+      let url = String(raw).trim();
+      // Убираем хвостовые слеши и /rooms/... если пользователь случайно скопировал путь глубже
+      url = url.replace(/\/+$/, '');
+      if (url && !/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+      // Убираем .json на конце, если вдруг вставили
+      url = url.replace(/\.json$/i, '');
+      return url;
+    }
 
     class SyncEngine {
       constructor(onRoomUpdate, onPlayersUpdate) {
@@ -560,10 +731,26 @@
         this.pollTimer = null;
         const urlFb = new URLSearchParams(window.location.search).get('fb');
         if (urlFb) {
-          localStorage.setItem('mlotto_firebase_url', urlFb);
+          localStorage.setItem('mlotto_firebase_url', normalizeFirebaseUrl(urlFb));
         }
-        this.firebaseUrl = urlFb || localStorage.getItem('mlotto_firebase_url') || OPTIONAL_FIREBASE_RTDB_URL || '';
+        this.firebaseUrl = normalizeFirebaseUrl(
+          urlFb || localStorage.getItem('mlotto_firebase_url') || OPTIONAL_FIREBASE_RTDB_URL || ''
+        );
         this.updateBadge();
+      }
+
+      reportError(msg) {
+        const banner = document.getElementById('firebase-error-banner');
+        const txt = document.getElementById('firebase-error-text');
+        if (banner && txt) {
+          txt.textContent = msg;
+          banner.classList.remove('hidden');
+        }
+      }
+
+      clearError() {
+        const banner = document.getElementById('firebase-error-banner');
+        if (banner) banner.classList.add('hidden');
       }
 
       updateBadge() {
@@ -585,15 +772,20 @@
         localStorage.setItem(`mlotto_room_${roomCode}`, JSON.stringify(meta));
         if (this.bc) this.bc.postMessage(meta);
         if (this.firebaseUrl) {
-          const base = this.firebaseUrl.replace(/\/$/, '');
+          const base = normalizeFirebaseUrl(this.firebaseUrl);
           try {
-            await fetch(`${base}/rooms/${roomCode}/meta.json`, {
+            const res = await fetch(`${base}/rooms/${roomCode}/meta.json`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(meta)
             });
+            if (!res.ok) {
+              this.reportError(`HTTP ${res.status} при записи комнаты`);
+            } else {
+              this.clearError();
+            }
           } catch (err) {
-            console.warn('Firebase meta write error:', err);
+            this.reportError('Не удалось связаться с Firebase (проверьте URL и интернет).');
           }
         }
       }
@@ -606,13 +798,19 @@
         if (this.bc) this.bc.postMessage({ _type: 'player_patch', roomCode, playersMap: map });
 
         if (this.firebaseUrl) {
-          const base = this.firebaseUrl.replace(/\/$/, '');
+          const base = normalizeFirebaseUrl(this.firebaseUrl);
           try {
-            await fetch(`${base}/rooms/${roomCode}/players/${playerId}.json`, {
+            const res = await fetch(`${base}/rooms/${roomCode}/players/${playerId}.json`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(playerData)
             });
+            if (!res.ok) {
+              console.warn('Firebase player write failed:', res.status);
+              this.reportError(`HTTP ${res.status} при отправке игрока`);
+            } else {
+              this.clearError();
+            }
           } catch (err) {
             console.warn('Firebase player write error:', err);
           }
@@ -621,9 +819,9 @@
 
       async fetchRoomMeta(roomCode) {
         if (this.firebaseUrl) {
-          const base = this.firebaseUrl.replace(/\/$/, '');
+          const base = normalizeFirebaseUrl(this.firebaseUrl);
           try {
-            const res = await fetch(`${base}/rooms/${roomCode}/meta.json`);
+            const res = await fetch(`${base}/rooms/${roomCode}/meta.json?t=${Date.now()}`, { cache: 'no-store' });
             if (res.ok) {
               const data = await res.json();
               if (data) return data;
@@ -636,14 +834,19 @@
 
       async fetchPlayers(roomCode) {
         if (this.firebaseUrl) {
-          const base = this.firebaseUrl.replace(/\/$/, '');
+          const base = normalizeFirebaseUrl(this.firebaseUrl);
           try {
-            const res = await fetch(`${base}/rooms/${roomCode}/players.json`);
+            const res = await fetch(`${base}/rooms/${roomCode}/players.json?t=${Date.now()}`, { cache: 'no-store' });
             if (res.ok) {
               const data = await res.json();
-              return data || {};
+              this.clearError();
+              return (data && typeof data === 'object') ? data : {};
+            } else {
+              this.reportError(`HTTP ${res.status} при чтении списка игроков`);
             }
-          } catch {}
+          } catch (err) {
+            console.warn('Firebase fetchPlayers error:', err);
+          }
         }
         const raw = localStorage.getItem(`mlotto_players_${roomCode}`);
         return raw ? JSON.parse(raw) : {};
@@ -652,7 +855,7 @@
       startPolling(roomCode, isHost) {
         this.stopPolling();
         if (!this.firebaseUrl) return;
-        this.pollTimer = setInterval(async () => {
+        const tick = async () => {
           if (isHost) {
             const players = await this.fetchPlayers(roomCode);
             this.onPlayersUpdate(roomCode, players);
@@ -660,7 +863,9 @@
             const meta = await this.fetchRoomMeta(roomCode);
             if (meta) this.onRoomUpdate(meta);
           }
-        }, 1600);
+        };
+        tick(); // Сразу первый запрос, не ждём 1.5 сек
+        this.pollTimer = setInterval(tick, 1400);
       }
 
       stopPolling() {
@@ -673,7 +878,6 @@
       role: null,
       roomCode: null,
       gridSize: 15,
-      // Несколько плейлистов: каждый имеет id, name, tracks (массив объектов)
       playlists: [],
       activePlaylistId: null,
       revealedIds: new Set(),
@@ -682,7 +886,9 @@
       isPlaying: false,
       players: {},
       playerId: localStorage.getItem('mlotto_pid') || ('p_' + Math.random().toString(36).slice(2, 9)),
-      playerName: '',
+      playerName: localStorage.getItem('mlotto_pname') || '',
+      playerAvatar: localStorage.getItem('mlotto_pavatar') || '🎅',
+      _tempModalAvatar: '🎅',
       myTicket: [],
       myMarked: new Set(),
       serverRevealedIds: new Set(),
@@ -690,6 +896,7 @@
       demoOsc: null,
       sync: null,
       _lastPlaylistSig: '',
+      tvMode: false,
 
       getActivePlaylist() {
         return this.playlists.find(p => p.id === this.activePlaylistId) || this.playlists[0] || null;
@@ -718,9 +925,17 @@
             e.preventDefault();
             this.toggleReveal();
           }
+          if (this.tvMode && e.code === 'Escape') {
+            this.toggleTVMode();
+          }
         });
 
         this.loadSavedPlaylists();
+        this.renderAvatarPresets('join');
+        this.renderAvatarPreview('join-avatar-preview', this.playerAvatar);
+        if (this.playerName) {
+          document.getElementById('player-name-input').value = this.playerName;
+        }
 
         const params = new URLSearchParams(window.location.search);
         const roomParam = params.get('room');
@@ -730,7 +945,104 @@
         }
       },
 
-      // Сохраняем метаданные плейлистов (название + список треков без локальных Blob URL) в localStorage
+      /* ===================== AVATAR & PROFILE ===================== */
+      renderAvatarPresets(target) {
+        const wrap = document.getElementById(`${target}-avatar-presets`);
+        if (!wrap) return;
+        wrap.innerHTML = AVATAR_PRESETS.map(emoji => `
+          <button type="button" onclick="app.selectPresetAvatar('${emoji}', '${target}')" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/20 border border-white/10 text-base flex items-center justify-center transition">
+            ${emoji}
+          </button>
+        `).join('');
+      },
+
+      renderAvatarPreview(elId, avatarVal) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (avatarVal && avatarVal.startsWith('data:image')) {
+          el.innerHTML = `<img src="${avatarVal}" class="w-full h-full object-cover" />`;
+        } else {
+          el.textContent = avatarVal || '🎅';
+        }
+      },
+
+      selectPresetAvatar(emoji, target) {
+        if (target === 'join') {
+          this.playerAvatar = emoji;
+          this.renderAvatarPreview('join-avatar-preview', emoji);
+        } else {
+          this._tempModalAvatar = emoji;
+          this.renderAvatarPreview('modal-avatar-preview', emoji);
+        }
+      },
+
+      // Сжимаем фото до 128x128 JPEG, чтобы оно мгновенно улетало в Firebase и не тормозило
+      handleAvatarUpload(event, target) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const size = 128;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            // Центрированная обрезка в квадрат
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            if (target === 'join') {
+              this.playerAvatar = dataUrl;
+              this.renderAvatarPreview('join-avatar-preview', dataUrl);
+            } else {
+              this._tempModalAvatar = dataUrl;
+              this.renderAvatarPreview('modal-avatar-preview', dataUrl);
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+      },
+
+      openProfileModal() {
+        this._tempModalAvatar = this.playerAvatar || '🎅';
+        document.getElementById('modal-player-name').value = this.playerName;
+        this.renderAvatarPresets('modal');
+        this.renderAvatarPreview('modal-avatar-preview', this._tempModalAvatar);
+        document.getElementById('profile-modal').classList.remove('hidden');
+      },
+
+      saveProfileChanges() {
+        const nextName = document.getElementById('modal-player-name').value.trim();
+        if (nextName) this.playerName = nextName;
+        this.playerAvatar = this._tempModalAvatar || '🎅';
+        localStorage.setItem('mlotto_pname', this.playerName);
+        localStorage.setItem('mlotto_pavatar', this.playerAvatar);
+        document.getElementById('p-player-name').textContent = this.playerName;
+        this.renderAvatarPreview('p-avatar-display', this.playerAvatar);
+        document.getElementById('profile-modal').classList.add('hidden');
+        this.reportPlayerProgress(false);
+      },
+
+      /* ===================== TV FULLSCREEN MODE ===================== */
+      toggleTVMode() {
+        this.tvMode = !this.tvMode;
+        document.body.classList.toggle('tv-mode', this.tvMode);
+        document.getElementById('tv-room-code').textContent = this.roomCode || '----';
+        const curPl = this.getActivePlaylist();
+        document.getElementById('tv-playlist-label').textContent = curPl ? curPl.name : 'Плейлист';
+        if (this.tvMode) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        }
+      },
+
       savePlaylistsMeta() {
         try {
           const serializable = this.playlists.map(pl => ({
@@ -765,7 +1077,6 @@
             }
           }
         } catch {}
-        // Стартовый набор по умолчанию
         this.playlists = [
           {
             id: 'pl_demo',
@@ -781,9 +1092,15 @@
           document.getElementById(s).classList.add('hidden');
         });
         document.getElementById(id).classList.remove('hidden');
+        const tvBtn = document.getElementById('btn-tv-header');
+        if (tvBtn) {
+          if (id === 'screen-host') tvBtn.classList.remove('hidden');
+          else tvBtn.classList.add('hidden');
+        }
       },
 
       goHome() {
+        if (this.tvMode) this.toggleTVMode();
         this.stopAudio();
         this.sync.stopPolling();
         this.role = null;
@@ -796,7 +1113,7 @@
       },
 
       saveFirebaseUrl() {
-        const val = document.getElementById('firebase-url-input').value.trim();
+        const val = normalizeFirebaseUrl(document.getElementById('firebase-url-input').value);
         this.sync.firebaseUrl = val;
         localStorage.setItem('mlotto_firebase_url', val);
         this.sync.updateBadge();
@@ -817,6 +1134,7 @@
         this.currentIndex = this.playlist.length ? 0 : -1;
         this.revealed = false;
         document.getElementById('host-room-code').textContent = this.roomCode;
+        document.getElementById('tv-room-code').textContent = this.roomCode;
         this.showScreen('screen-host');
         this.sync.updateBadge();
 
@@ -840,6 +1158,12 @@
         this.sync.startPolling(this.roomCode, true);
       },
 
+      async refreshPlayersNow() {
+        if (!this.roomCode) return;
+        const players = await this.sync.fetchPlayers(this.roomCode);
+        this.handlePlayersUpdate(this.roomCode, players);
+      },
+
       /* ===================== PLAYLISTS CRUD ===================== */
       renderPlaylistTabs() {
         const wrap = document.getElementById('playlist-tabs');
@@ -854,6 +1178,8 @@
         }).join('');
         const cur = this.getActivePlaylist();
         document.getElementById('active-playlist-name').textContent = cur ? cur.name : '—';
+        const tvLbl = document.getElementById('tv-playlist-label');
+        if (tvLbl) tvLbl.textContent = cur ? cur.name : 'Плейлист';
       },
 
       createNewPlaylist() {
@@ -879,7 +1205,6 @@
         this.renderPlaylistTabs();
         this.renderPlaylist();
         this.renderCurrentTrack();
-        // ВАЖНО: при смене плейлиста сразу обновляем карточки всех игроков (bumpRound = true)
         this.pushMeta(true);
       },
 
@@ -995,7 +1320,6 @@
           };
         });
 
-        // Если загружали прямо в «Демо 16», заменяем демки на реальные треки
         if (pl.tracks.length && pl.tracks.every(t => t.isDemo)) {
           pl.tracks = added;
           this.revealedIds = new Set();
@@ -1009,7 +1333,6 @@
         this.renderPlaylistTabs();
         this.renderPlaylist();
         this.renderCurrentTrack();
-        // ВАЖНО: сразу рассылаем обновлённый состав треков в карточки игроков
         this.pushMeta(true);
         event.target.value = '';
       },
@@ -1231,8 +1554,15 @@
         return player.correct || 0;
       },
 
+      renderPlayerAvatarHtml(avatar, sizeClass = 'w-9 h-9 text-lg') {
+        if (avatar && avatar.startsWith('data:image')) {
+          return `<div class="${sizeClass} rounded-full overflow-hidden border border-amber-400/50 bg-slate-800 shrink-0"><img src="${avatar}" class="w-full h-full object-cover" /></div>`;
+        }
+        return `<div class="${sizeClass} rounded-full border border-white/15 bg-slate-800/90 flex items-center justify-center shrink-0">${this.esc(avatar || '🎅')}</div>`;
+      },
+
       renderPlayersList() {
-        const arr = Object.values(this.players || {}).sort((a, b) => {
+        const arr = Object.values(this.players || {}).filter(p => p && typeof p === 'object').sort((a, b) => {
           const ca = this.computeCorrectCount(a);
           const cb = this.computeCorrectCount(b);
           if (cb !== ca) return cb - ca;
@@ -1241,7 +1571,7 @@
         document.getElementById('players-count').textContent = arr.length;
         const wrap = document.getElementById('players-list');
         if (!arr.length) {
-          wrap.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">Пока никто не подключился. Покажите QR-код друзьям!</div>';
+          wrap.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center col-span-full">Пока никто не подключился. Покажите QR-код друзьям!</div>';
           return;
         }
         wrap.innerHTML = arr.map(p => {
@@ -1251,11 +1581,14 @@
           const correctPct = total ? Math.round((correct / total) * 100) : 0;
           const markedPct = total ? Math.round((marked / total) * 100) : 0;
           return `
-            <div class="bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5">
+            <div class="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5">
               <div class="flex items-center justify-between gap-2 text-xs mb-1.5">
-                <span class="font-extrabold text-sm truncate">${this.esc(p.name)} ${p.winner ? '🏆' : ''}</span>
-                <div class="flex items-center gap-2 shrink-0 font-mono font-bold">
-                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300" title="Правильных ответов">✓ ${correct}</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  ${this.renderPlayerAvatarHtml(p.avatar, 'w-9 h-9 text-lg')}
+                  <span class="font-extrabold text-sm truncate">${this.esc(p.name)} ${p.winner ? '🏆' : ''}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 font-mono font-bold">
+                  <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300" title="Правильных ответов">✓ ${correct}</span>
                   <span class="text-amber-300" title="Всего отмечено">${marked}/${total}</span>
                 </div>
               </div>
@@ -1286,18 +1619,20 @@
         err.classList.add('hidden');
         this.playerName = name;
         this.roomCode = code;
+        localStorage.setItem('mlotto_pname', name);
+        localStorage.setItem('mlotto_pavatar', this.playerAvatar);
         this._lastRoundStamp = null;
         this._lastPlaylistSig = '';
 
         document.getElementById('p-room-code').textContent = code;
         document.getElementById('p-player-name').textContent = name;
+        this.renderAvatarPreview('p-avatar-display', this.playerAvatar);
         this.showScreen('screen-player');
 
         const meta = await this.sync.fetchRoomMeta(code);
         if (meta) {
           this.handleRoomMetaUpdate(meta);
         } else {
-          // УБРАН фолбэк на DEMO_SONGS при перезаходе — показываем ожидание данных от хоста
           this.myTicket = [];
           this.myMarked = new Set();
           this.renderTicket();
@@ -1378,6 +1713,7 @@
         const playerData = {
           id: this.playerId,
           name: this.playerName,
+          avatar: this.playerAvatar || '🎅',
           markedIds,
           marked: markedIds.length,
           correct,
@@ -1431,11 +1767,11 @@
 
       handlePlayersUpdate(roomCode, playersMap) {
         if (this.role !== 'host' || roomCode !== this.roomCode) return;
-        const prevWinners = new Set(Object.values(this.players || {}).filter(p => p.winner).map(p => p.id));
-        this.players = playersMap || {};
+        const prevWinners = new Set(Object.values(this.players || {}).filter(p => p && p.winner).map(p => p.id));
+        this.players = (playersMap && typeof playersMap === 'object') ? playersMap : {};
         this.renderPlayersList();
         Object.values(this.players).forEach(p => {
-          if (p.winner && !prevWinners.has(p.id)) {
+          if (p && p.winner && !prevWinners.has(p.id)) {
             if (typeof confetti === 'function') confetti({ particleCount: 200, spread: 90 });
             document.getElementById('winner-name').textContent = p.name;
             document.getElementById('winner-modal').classList.remove('hidden');
